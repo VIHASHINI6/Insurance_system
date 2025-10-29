@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Insurance Claim System</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial; background: #f5f7fa; padding: 20px; min-height: 100vh; }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 30px; font-size: 2.5em; }
+        .box { background: white; padding: 25px; margin: 15px 0; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+        h2 { color: #34495e; margin-bottom: 15px; font-size: 1.3em; border-bottom: 2px solid #3498db; padding-bottom: 10px; }
+        input, select { padding: 12px; margin: 8px 5px; width: calc(50% - 10px); border: 2px solid #ddd; border-radius: 5px; font-size: 14px; }
+        input:focus { border-color: #667eea; outline: none; }
+        button { background: #3498db; color: white; padding: 12px 25px; border: none; border-radius: 5px; cursor: pointer; margin: 10px 5px; font-size: 15px; font-weight: bold; transition: all 0.2s; }
+        button:hover { background: #2980b9; transform: scale(1.05); }
+        button:active { transform: scale(0.95); }
+        .result { background: #ecf0f1; padding: 15px; margin-top: 15px; border-radius: 5px; border-left: 4px solid #3498db; font-family: monospace; white-space: pre-wrap; min-height: 40px; }
+        .success { background: #d4edda; border-left-color: #28a745; color: #155724; }
+        .error { background: #f8d7da; border-left-color: #dc3545; color: #721c24; }
+        .btn-approve { background: #27ae60; }
+        .btn-approve:hover { background: #229954; }
+        .btn-view { background: #16a085; }
+        .btn-view:hover { background: #138d75; }
+        .label { display: inline-block; width: 100px; font-weight: bold; color: #555; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 Insurance Claim System</h1>
+
+        <div class="box">
+            <h2>👤 Register User</h2>
+            <input id="username" placeholder="Username">
+            <input id="email" placeholder="Email">
+            <input id="phone" placeholder="Phone Number">
+            <button onclick="register()">✓ Register User</button>
+            <div id="r1" class="result"></div>
+        </div>
+
+        <div class="box">
+            <h2>📋 Create Policy</h2>
+            <input id="userId" placeholder="User ID" type="number">
+            <select id="type">
+                <option value="">Select Type</option>
+                <option value="Health">Health Insurance</option>
+                <option value="Auto">Auto Insurance</option>
+                <option value="Life">Life Insurance</option>
+            </select>
+            <input id="amount" placeholder="Coverage Amount" type="number">
+            <button onclick="createPolicy()">✓ Create Policy</button>
+            <div id="r2" class="result"></div>
+        </div>
+
+        <div class="box">
+            <h2>📝 Submit Claim</h2>
+            <input id="policyId" placeholder="Policy ID" type="number">
+            <input id="claimAmt" placeholder="Claim Amount" type="number">
+            <input id="desc" placeholder="Description" style="width: calc(100% - 10px);">
+            <button onclick="submitClaim()">✓ Submit Claim</button>
+            <div id="r3" class="result"></div>
+        </div>
+
+        <div class="box">
+            <h2>✅ Verify Claim</h2>
+            <input id="claimId" placeholder="Claim ID" type="number">
+            <button class="btn-approve" onclick="verify()">✓ Approve Claim</button>
+            <div id="r4" class="result"></div>
+        </div>
+
+        <div class="box">
+            <h2>📊 View Data</h2>
+            <input id="viewId" placeholder="User/Policy ID" type="number">
+            <button class="btn-view" onclick="viewPolicies()">📋 View Policies</button>
+            <button class="btn-view" onclick="viewClaims()">📝 View Claims</button>
+            <div id="r5" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        function register() {
+            document.getElementById('r1').innerText = 'Processing...';
+            fetch('/api/users/register', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    username: document.getElementById('username').value,
+                    password: 'pass123',
+                    email: document.getElementById('email').value,
+                    phone: document.getElementById('phone').value,
+                    role: 'POLICYHOLDER'
+                })
+            })
+            .then(r => {
+                if(r.ok) return r.json();
+                return r.text().then(t => {throw new Error(t)});
+            })
+            .then(d => {
+                document.getElementById('r1').className = 'result success';
+                document.getElementById('r1').innerText = '✓ SUCCESS!\nUser ID: ' + d.id + '\nName: ' + d.username + '\nEmail: ' + d.email;
+                document.getElementById('username').value = '';
+                document.getElementById('email').value = '';
+                document.getElementById('phone').value = '';
+            })
+            .catch(e => {
+                document.getElementById('r1').className = 'result error';
+                document.getElementById('r1').innerText = '✗ Error: ' + e.message;
+            });
+        }
+
+        function createPolicy() {
+            document.getElementById('r2').innerText = 'Processing...';
+            fetch('/api/policies', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    policyType: document.getElementById('type').value,
+                    coverageAmount: parseFloat(document.getElementById('amount').value),
+                    premium: 5000,
+                    startDate: '2024-01-01',
+                    endDate: '2025-01-01',
+                    status: 'ACTIVE',
+                    user: {id: parseInt(document.getElementById('userId').value)}
+                })
+            })
+            .then(r => {
+                if(r.ok) return r.json();
+                return r.text().then(t => {throw new Error(t)});
+            })
+            .then(d => {
+                document.getElementById('r2').className = 'result success';
+                document.getElementById('r2').innerText = '✓ SUCCESS!\nPolicy ID: ' + d.id + '\nPolicy Number: ' + d.policyNumber + '\nType: ' + d.policyType + '\nCoverage: $' + d.coverageAmount;
+                document.getElementById('userId').value = '';
+                document.getElementById('type').value = '';
+                document.getElementById('amount').value = '';
+            })
+            .catch(e => {
+                document.getElementById('r2').className = 'result error';
+                document.getElementById('r2').innerText = '✗ Error: ' + e.message;
+            });
+        }
+
+        function submitClaim() {
+            document.getElementById('r3').innerText = 'Processing...';
+            fetch('/api/claims', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    description: document.getElementById('desc').value,
+                    claimAmount: parseFloat(document.getElementById('claimAmt').value),
+                    policy: {id: parseInt(document.getElementById('policyId').value)}
+                })
+            })
+            .then(r => {
+                if(r.ok) return r.json();
+                return r.text().then(t => {throw new Error(t)});
+            })
+            .then(d => {
+                document.getElementById('r3').className = 'result success';
+                document.getElementById('r3').innerText = '✓ SUCCESS!\nClaim ID: ' + d.id + '\nClaim Number: ' + d.claimNumber + '\nStatus: ' + d.status + '\nAmount: $' + d.claimAmount + '\nFraud Flag: ' + (d.fraudFlag ? '⚠️ YES' : '✓ NO');
+                document.getElementById('policyId').value = '';
+                document.getElementById('claimAmt').value = '';
+                document.getElementById('desc').value = '';
+            })
+            .catch(e => {
+                document.getElementById('r3').className = 'result error';
+                document.getElementById('r3').innerText = '✗ Error: ' + e.message;
+            });
+        }
+
+        function verify() {
+            document.getElementById('r4').innerText = 'Processing...';
+            fetch('/api/claims/' + document.getElementById('claimId').value + '/verify?approved=true', {
+                method: 'PUT'
+            })
+            .then(r => {
+                if(r.ok) return r.json();
+                return r.text().then(t => {throw new Error(t)});
+            })
+            .then(d => {
+                document.getElementById('r4').className = 'result success';
+                document.getElementById('r4').innerText = '✓ SUCCESS!\nClaim ID: ' + d.id + '\nStatus: ' + d.status + '\n✓ Claim has been approved!';
+                document.getElementById('claimId').value = '';
+            })
+            .catch(e => {
+                document.getElementById('r4').className = 'result error';
+                document.getElementById('r4').innerText = '✗ Error: ' + e.message;
+            });
+        }
+
+        function viewPolicies() {
+            document.getElementById('r5').innerText = 'Loading...';
+            fetch('/api/policies/user/' + document.getElementById('viewId').value)
+            .then(r => r.json())
+            .then(d => {
+                if(d.length === 0) {
+                    document.getElementById('r5').innerText = 'No policies found';
+                    return;
+                }
+                let txt = '📋 POLICIES:\n\n';
+                d.forEach(p => {
+                    txt += '━━━━━━━━━━━━━━━━━━━━━━\n';
+                    txt += 'Policy ID: ' + p.id + '\n';
+                    txt += 'Number: ' + p.policyNumber + '\n';
+                    txt += 'Type: ' + p.policyType + '\n';
+                    txt += 'Coverage: $' + p.coverageAmount + '\n';
+                    txt += 'Status: ' + p.status + '\n\n';
+                });
+                document.getElementById('r5').className = 'result success';
+                document.getElementById('r5').innerText = txt;
+            })
+            .catch(e => {
+                document.getElementById('r5').className = 'result error';
+                document.getElementById('r5').innerText = '✗ Error loading policies';
+            });
+        }
+
+        function viewClaims() {
+            document.getElementById('r5').innerText = 'Loading...';
+            fetch('/api/claims/policy/' + document.getElementById('viewId').value)
+            .then(r => r.json())
+            .then(d => {
+                if(d.length === 0) {
+                    document.getElementById('r5').innerText = 'No claims found';
+                    return;
+                }
+                let txt = '📝 CLAIMS:\n\n';
+                d.forEach(c => {
+                    txt += '━━━━━━━━━━━━━━━━━━━━━━\n';
+                    txt += 'Claim ID: ' + c.id + '\n';
+                    txt += 'Number: ' + c.claimNumber + '\n';
+                    txt += 'Amount: $' + c.claimAmount + '\n';
+                    txt += 'Status: ' + c.status + '\n';
+                    txt += 'Description: ' + c.description + '\n\n';
+                });
+                document.getElementById('r5').className = 'result success';
+                document.getElementById('r5').innerText = txt;
+            })
+            .catch(e => {
+                document.getElementById('r5').className = 'result error';
+                document.getElementById('r5').innerText = '✗ Error loading claims';
+            });
+        }
+    </script>
+</body>
+</html>
